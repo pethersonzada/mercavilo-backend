@@ -64,3 +64,7 @@ O `package-lock.json` está versionado. Use `npm ci` para instalação reproduz�
 ## Aplicativo mobile
 
 O projeto separado `mercavilo-mobile` usa `EXPO_PUBLIC_API_URL` e não exige que a API esteja disponível para inicializar. Android Emulator geralmente alcança a API do computador pelo IP `10.0.2.2`. iOS Simulator geralmente usa `127.0.0.1`. Para aparelho físico, use o IP LAN do computador com a API acessível na rede local.
+
+## Limites de conexão local
+
+O adaptador PostgreSQL do Prisma utiliza até **4 conexões por instância**, com timeout de conexão de **5 segundos** e liberação de conexões ociosas após **10 segundos**. Isso evita manter um pool excessivo em máquinas pequenas. A aplicação não abre conexão com o banco para responder a `/health`; a consulta real é exercitada separadamente pelo teste `npm run test:db`. No encerramento do NestJS, o Prisma desconecta pelo gancho do módulo.
