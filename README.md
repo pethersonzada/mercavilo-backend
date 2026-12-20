@@ -11,7 +11,7 @@ Backend do Mercavilo, uma plataforma inteligente de compras e economia doméstic
 ## Instalação local
 
 ```bash
-npm ci                   # requer package-lock.json versionado
+npm ci                   # instala pelo package-lock.json versionado
 cp .env.example .env
 ```
 
@@ -28,7 +28,7 @@ npm run start:dev
 
 Acesse `http://127.0.0.1:3000/health`. A resposta é HTTP 200 com `{"status":"ok"}`. A rota não depende da conexão do banco.
 
-**Primeira instalação sem lockfile:** em uma máquina com acesso ao registro npm, use `npm install` para gerar `package-lock.json`; revise e versione o arquivo antes de habilitar o CI. A partir daí use apenas `npm ci`.
+O `package-lock.json` está versionado. Use `npm ci` para instalação reproduzível. Execute `npm install` apenas quando alterar dependências, revisando as mudanças no lockfile.
 
 ## Comandos
 
@@ -51,7 +51,7 @@ Acesse `http://127.0.0.1:3000/health`. A resposta é HTTP 200 com `{"status":"ok
 - `prisma/schema.prisma`, `prisma.config.ts`: schema sem modelos de negócio e conexão.
 - `test/`: testes HTTP e PostgreSQL em arquivos separados.
 - `compose.yaml`: somente PostgreSQL em `127.0.0.1`, com volume persistente.
-- `.github/workflows/ci.yml`: validação em PR, sem deploy.
+- `.github/workflows/ci.yml`: validação em PR e push na `main`, incluindo HTTP do servidor compilado.
 
 ## Solução de problemas
 
