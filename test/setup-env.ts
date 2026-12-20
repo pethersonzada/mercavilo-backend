@@ -1,0 +1,9 @@
+process.env.NODE_ENV ??= 'test';
+process.env.PORT ??= '3000';
+process.env.HOST ??= '127.0.0.1';
+process.env.POSTGRES_USER ??= 'mercavilo';
+process.env.POSTGRES_PASSWORD ??= 'senha_de_teste';
+process.env.POSTGRES_DB ??= 'mercavilo';
+process.env.POSTGRES_PORT ??= '5432';
+process.env.DATABASE_URL ??=
+  'postgresql://mercavilo:senha_de_teste@127.0.0.1:5432/mercavilo?schema=public';

@@ -1,0 +1,33 @@
+# Workflow temporário: removê-lo após gerar e publicar package-lock.json.
+name: Prepara lockfile inicial
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  criar-lockfile:
+    if: github.event.head_commit.message != 'Adiciona lockfile e padroniza formatação'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Instalar dependências e gerar lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+      - name: Normalizar formatação
+        run: npm run format
+      - name: Publicar apenas os arquivos necessários
+        run: |
+          git add -A -- . ":(exclude).github/workflows"
+          git diff --cached --check
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='mercavilo-actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Adiciona lockfile e padroniza formatação'
+          git push origin HEAD:main

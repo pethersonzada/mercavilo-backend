@@ -1,0 +1,49 @@
+name: Verificações do backend
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      HOST: 127.0.0.1
+      POSTGRES_USER: mercavilo
+      POSTGRES_PASSWORD: senha_ci_sem_uso_externo
+      POSTGRES_DB: mercavilo
+      POSTGRES_PORT: 5432
+      DATABASE_URL: postgresql://mercavilo:senha_ci_sem_uso_externo@127.0.0.1:5432/mercavilo?schema=public
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: mercavilo
+          POSTGRES_PASSWORD: senha_ci_sem_uso_externo
+          POSTGRES_DB: mercavilo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mercavilo -d mercavilo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run prisma:validate
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm run test:db
+      - run: npm run build
