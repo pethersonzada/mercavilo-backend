@@ -47,3 +47,19 @@ jobs:
       - run: npm run test:e2e
       - run: npm run test:db
       - run: npm run build
+      - name: Testar NestJS compilado via HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run start > /tmp/mercavilo-backend.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --show-error --max-time 2 --output /tmp/mercavilo-health.json http://127.0.0.1:3000/health; then
+              node -e "const fs=require('fs');const assert=require('assert');assert.deepStrictEqual(JSON.parse(fs.readFileSync('/tmp/mercavilo-health.json','utf8')),{status:'ok'});"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/mercavilo-backend.log
+          exit 1
