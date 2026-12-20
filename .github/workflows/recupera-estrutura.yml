@@ -52,6 +52,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Corrigir escopo do ESLint para configuração Jest CommonJS
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('eslint.config.mjs')
+          text = path.read_text()
+          text = text.replace("{ ignores: [", "{ ignores: ['**/*.cjs', ")
+          path.write_text(text)
+          PY
       - name: Gerar lockfile e instalar dependências
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
