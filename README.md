@@ -32,16 +32,16 @@ Acesse `http://127.0.0.1:3000/health`. A resposta é HTTP 200 com `{"status":"ok
 
 ## Comandos
 
-| Comando | Finalidade |
-| --- | --- |
-| `npm run lint` | ESLint sem alterações automáticas |
-| `npm run format` / `npm run format:check` | Prettier, escrita / verificação |
-| `npm run typecheck` | TypeScript strict, sem emissão |
-| `npm test` | Testes unitários independentes do PostgreSQL |
-| `npm run test:e2e` | HTTP real com Supertest, independente do banco |
-| `npm run test:db` | Consulta Prisma real `SELECT 1` |
-| `npm run build` | Compila a aplicação |
-| `npm run prisma:generate` | Gera o Prisma Client |
+| Comando                                   | Finalidade                                     |
+| ----------------------------------------- | ---------------------------------------------- |
+| `npm run lint`                            | ESLint sem alterações automáticas              |
+| `npm run format` / `npm run format:check` | Prettier, escrita / verificação                |
+| `npm run typecheck`                       | TypeScript strict, sem emissão                 |
+| `npm test`                                | Testes unitários independentes do PostgreSQL   |
+| `npm run test:e2e`                        | HTTP real com Supertest, independente do banco |
+| `npm run test:db`                         | Consulta Prisma real `SELECT 1`                |
+| `npm run build`                           | Compila a aplicação                            |
+| `npm run prisma:generate`                 | Gera o Prisma Client                           |
 
 ## Estrutura
 

@@ -4,7 +4,9 @@ const envSchema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
   HOST: Joi.string().valid('127.0.0.1', '0.0.0.0').default('127.0.0.1'),
   PORT: Joi.number().integer().min(1).max(65535).default(3000),
-  DATABASE_URL: Joi.string().uri({ scheme: ['postgresql', 'postgres'] }).required(),
+  DATABASE_URL: Joi.string()
+    .uri({ scheme: ['postgresql', 'postgres'] })
+    .required(),
   POSTGRES_USER: Joi.string().min(1).required(),
   POSTGRES_PASSWORD: Joi.string().min(1).required(),
   POSTGRES_DB: Joi.string().min(1).required(),
