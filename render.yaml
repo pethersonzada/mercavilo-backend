@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: mercavilo-api
+    runtime: node
+    plan: free
+    region: ohio
+    branch: main
+    buildCommand: NPM_CONFIG_PRODUCTION=false npm ci --include=dev && npm run prisma:generate && npm run build
+    startCommand: npm run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: POSTGRES_USER
+        value: mercavilo_owner
+      - key: POSTGRES_DB
+        value: mercavilo
+      - key: POSTGRES_PORT
+        value: "5432"
+      - key: DATABASE_URL
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
