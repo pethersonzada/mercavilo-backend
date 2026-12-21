@@ -18,7 +18,7 @@ services:
       - key: POSTGRES_DB
         value: mercavilo
       - key: POSTGRES_PORT
-        value: "5432"
+        value: '5432'
       - key: DATABASE_URL
         sync: false
       - key: POSTGRES_PASSWORD
