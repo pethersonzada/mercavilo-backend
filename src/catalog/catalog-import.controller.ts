@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Headers, HttpCode, Post, Res, UnauthorizedException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
-import type { Response } from 'express';
+
 import { PrismaService } from '../prisma/prisma.service';
 
 type Row = { id: string; descricao_original: string; nome_busca: string; gtin?: string | null; categoria: string; subcategoria?: string; quantidade?: string | null; unidade?: string | null; origem: string };
@@ -21,7 +21,7 @@ export class CatalogImportController {
     if (!authorized(token, this.config.get<string>('CATALOG_IMPORT_TOKEN'))) throw new UnauthorizedException();
   }
   @Get()
-  page(@Res() response: Response) {
+  page(@Res() response: { type(contentType: string): { send(content: string): void } }) {
     if (!this.config.get<string>('CATALOG_IMPORT_TOKEN')) throw new ServiceUnavailableException('Importação desativada');
     response.type('html').send(PAGE);
   }
