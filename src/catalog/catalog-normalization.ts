@@ -14,8 +14,8 @@ export function normalizeGtin(value: string): string | null {
   }
   const digits = gtin.split('').map(Number);
   const check = digits.pop();
-  const sum = digits
-    .reverse()
-    .reduce((total, digit, index) => total + digit * (index % 2 === 0 ? 3 : 1), 0);
+  const sum = digits.reverse().reduce((total, digit, index) => {
+    return total + digit * (index % 2 === 0 ? 3 : 1);
+  }, 0);
   return (10 - (sum % 10)) % 10 === check ? gtin.padStart(14, '0') : null;
 }
