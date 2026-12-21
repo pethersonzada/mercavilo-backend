@@ -48,7 +48,7 @@ export class CatalogImportController {
         const sub = await this.prisma.category.upsert({ where: { slug: subSlug }, create: { name: subName, slug: subSlug, parentId: category.id }, update: {} });
         categoryId = sub.id;
       }
-      const gtin = row.gtin?.padStart(14, '0');
+      const gtin = row.gtin ? row.gtin.padStart(14, '0') : undefined;
       if (gtin && await this.prisma.productBarcode.findUnique({ where: { gtin } })) { skipped++; continue; }
       const quantity = row.quantidade ? Number(row.quantidade) : null;
       if (quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) throw new BadRequestException('Quantidade inválida');
