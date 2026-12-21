@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest --runInBand --testPathIgnorePatterns=/test/",
-    "test:e2e": "jest --runInBand --runTestsByPath test/health.e2e-spec.ts",
+    "test:e2e": "jest --runInBand --runTestsByPath test/health.e2e-spec.ts test/catalog.e2e-spec.ts",
     "test:db": "jest --runInBand --runTestsByPath test/postgres.db-spec.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate"

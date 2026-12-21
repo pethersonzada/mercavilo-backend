@@ -1,0 +1,73 @@
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+describe('Catalog HTTP / PostgreSQL', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let id: string;
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = module.createNestApplication();
+    await app.init();
+    prisma = app.get(PrismaService);
+    const product = await prisma.product.create({
+      data: {
+        name: 'Café fictício E2E',
+        searchName: 'cafe ficticio e2e',
+        barcodes: { create: { gtin: '04006381333931' } },
+      },
+    });
+    id = product.id;
+  });
+
+  afterAll(async () => {
+    try {
+      if (id) await prisma.product.delete({ where: { id } });
+    } finally {
+      await app?.close();
+    }
+  });
+
+  it('searches without accents and returns pagination', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/products')
+      .query({ search: 'CAFÉ FICTÍCIO E2E', limit: 1 })
+      .expect(200);
+    expect(response.body).toMatchObject({
+      page: 1,
+      limit: 1,
+      hasMore: false,
+      items: [{ id }],
+    });
+    expect(response.body.items[0]).not.toHaveProperty('sources');
+  });
+
+  it('finds a product by ID and equivalent GTIN', async () => {
+    const byId = await request(app.getHttpServer()).get('/products/' + id).expect(200);
+    const byGtin = await request(app.getHttpServer())
+      .get('/products/barcode/4006381333931')
+      .expect(200);
+    expect(byId.body).toEqual(byGtin.body);
+    expect(byGtin.body.id).toBe(id);
+  });
+
+  it('rejects invalid inputs and returns 404 for missing products', async () => {
+    await request(app.getHttpServer()).get('/products?limit=101').expect(400);
+    await request(app.getHttpServer()).get('/products?categoryId=invalid').expect(400);
+    await request(app.getHttpServer()).get('/products/barcode/123').expect(400);
+    await request(app.getHttpServer())
+      .get('/products/00000000-0000-0000-0000-000000000000')
+      .expect(404);
+  });
+
+  it('exposes paginated categories and brands', async () => {
+    for (const route of ['/categories', '/brands']) {
+      const response = await request(app.getHttpServer()).get(route).expect(200);
+      expect(response.body).toMatchObject({ page: 1, limit: 30, items: [] });
+    }
+  });
+});
