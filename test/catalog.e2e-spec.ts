@@ -47,7 +47,9 @@ describe('Catalog HTTP / PostgreSQL', () => {
   });
 
   it('finds a product by ID and equivalent GTIN', async () => {
-    const byId = await request(app.getHttpServer()).get('/products/' + id).expect(200);
+    const byId = await request(app.getHttpServer())
+      .get('/products/' + id)
+      .expect(200);
     const byGtin = await request(app.getHttpServer())
       .get('/products/barcode/4006381333931')
       .expect(200);
