@@ -16,15 +16,26 @@ describe('CatalogController product variant pagination', () => {
   });
 
   it('rejects blank and excessively long variants', async () => {
-    await expect(controller.products('arroz', undefined, undefined, '   ')).rejects.toBeInstanceOf(BadRequestException);
-    await expect(controller.products('arroz', undefined, undefined, 'a'.repeat(81))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.products('arroz', undefined, undefined, '   ')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(
+      controller.products('arroz', undefined, undefined, 'a'.repeat(81)),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(queryRaw).not.toHaveBeenCalled();
   });
 
   it('returns filtered products in SQL ranking order and preserves pagination metadata', async () => {
     queryRaw.mockResolvedValue([{ id: 'second' }, { id: 'first' }, { id: 'extra' }]);
     findMany.mockResolvedValue([{ id: 'first' }, { id: 'second' }]);
-    const result = await controller.products('refrigerante', undefined, undefined, 'Cola', '2', '2');
+    const result = await controller.products(
+      'refrigerante',
+      undefined,
+      undefined,
+      'Cola',
+      '2',
+      '2',
+    );
     expect(result).toEqual({
       page: 2,
       limit: 2,
@@ -32,9 +43,11 @@ describe('CatalogController product variant pagination', () => {
       items: [{ id: 'second' }, { id: 'first' }],
     });
     expect(queryRaw).toHaveBeenCalledTimes(1);
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: { in: ['second', 'first'] } },
-    }));
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: ['second', 'first'] } },
+      }),
+    );
   });
 
   it.each([
