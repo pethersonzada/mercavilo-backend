@@ -37,6 +37,18 @@ describe('CatalogController product variant pagination', () => {
     }));
   });
 
+  it.each([
+    ['Cola', ['cola', 'coca', 'pepsi']],
+    ['Sem lactose', ['sem lactose', 'zero lactose', 's/lactose']],
+    ['Limão', ['limao', 'limonada', 'sprite']],
+    ['Integral', ['integral']],
+  ])('binds aliases for variant %s as SQL parameters', async (variant, aliases) => {
+    queryRaw.mockResolvedValue([]);
+    await controller.products('produto', undefined, undefined, variant);
+    const sql = queryRaw.mock.calls[0]?.[0] as { values?: unknown[] };
+    expect(sql.values).toContainEqual(aliases);
+  });
+
   it('returns an empty page without querying product details', async () => {
     queryRaw.mockResolvedValue([]);
     const result = await controller.products('arroz', undefined, undefined, 'Integral');
