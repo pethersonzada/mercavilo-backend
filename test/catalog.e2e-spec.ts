@@ -74,7 +74,10 @@ describe('Catalog HTTP / PostgreSQL', () => {
       const allIds = [...first.body.items, ...second.body.items].map(
         (product: { id: string }) => product.id,
       );
-      expect(allIds.indexOf(created[1])).toBeLessThan(allIds.indexOf(created[0]));
+      expect(created).toHaveLength(3);
+      const [firstCreated, secondCreated] = created;
+      if (!firstCreated || !secondCreated) throw new Error('Produtos de teste ausentes');
+      expect(allIds.indexOf(secondCreated)).toBeLessThan(allIds.indexOf(firstCreated));
       expect(new Set(allIds).size).toBe(allIds.length);
     } finally {
       await prisma.product.deleteMany({ where: { id: { in: created } } });
