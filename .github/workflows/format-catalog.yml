@@ -1,0 +1,30 @@
+name: Formatar catálogo na branch
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/catalog-search-relevance]
+    paths: [.github/workflows/format-catalog.yml]
+permissions:
+  contents: write
+jobs:
+  formatar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/catalog-search-relevance
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --write src/catalog/catalog.controller.ts src/catalog/catalog.controller.spec.ts
+      - name: Commitar arquivos formatados
+        run: |
+          if ! git diff --quiet -- src/catalog/catalog.controller.ts src/catalog/catalog.controller.spec.ts; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/catalog/catalog.controller.ts src/catalog/catalog.controller.spec.ts
+            git commit -m "style(catalog): format controller and tests (#5)"
+            git push
+          fi
