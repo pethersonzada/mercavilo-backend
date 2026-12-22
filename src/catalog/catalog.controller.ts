@@ -45,8 +45,44 @@ export class CatalogController {
       }
     }
     const { skip, take, ...meta } = pagination(page, limit);
+    const term = normalizeSearch(search);
+    if (term) {
+      // Rank all matching rows before applying pagination. Parameters remain bound.
+      const ranked = await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT p.id
+        FROM "Product" p
+        LEFT JOIN "Category" c ON c.id = p."categoryId"
+        WHERE p."searchName" LIKE '%' || ${term} || '%'
+          AND (${categoryId ?? null}::uuid IS NULL OR p."categoryId" = ${categoryId ?? null}::uuid)
+          AND (${brandId ?? null}::uuid IS NULL OR p."brandId" = ${brandId ?? null}::uuid)
+        ORDER BY
+          CASE
+            WHEN p."searchName" = ${term} THEN 0
+            WHEN p."searchName" LIKE ${term + '%'} THEN 1
+            WHEN p."searchName" LIKE ${'% ' + term + '%'} THEN 2
+            ELSE 3
+          END,
+          CASE
+            WHEN lower(coalesce(c.name, '')) ~ 'pet|racao|animal|cachorro|gato' THEN 2
+            WHEN lower(coalesce(c.name, '')) ~ 'mercearia|alimento|cereal|grao|basico|supermercado' THEN 0
+            ELSE 1
+          END,
+          length(p."searchName"), p."searchName", p.id
+        OFFSET ${skip} LIMIT ${take + 1}
+      `;
+      const ids = ranked.slice(0, take).map((row) => row.id);
+      const products = ids.length
+        ? await this.prisma.product.findMany({ where: { id: { in: ids } }, include })
+        : [];
+      const byId = new Map(products.map((product) => [product.id, product]));
+      return {
+        ...meta,
+        hasMore: ranked.length > take,
+        items: ids.map((id) => byId.get(id)).filter((product) => product !== undefined),
+      };
+    }
     const items = await this.prisma.product.findMany({
-      where: { searchName: { contains: normalizeSearch(search) }, categoryId, brandId },
+      where: { categoryId, brandId },
       include,
       orderBy: [{ searchName: 'asc' }, { id: 'asc' }],
       skip,
