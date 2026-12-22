@@ -58,8 +58,8 @@ describe('CatalogController product variant pagination', () => {
   ])('binds aliases for variant %s as SQL parameters', async (variant, aliases) => {
     queryRaw.mockResolvedValue([]);
     await controller.products('produto', undefined, undefined, variant);
-    const sql = queryRaw.mock.calls[0]?.[0] as { values?: unknown[] };
-    expect(sql.values).toContainEqual(aliases);
+    const parameters = queryRaw.mock.calls[0]?.slice(1) ?? [];
+    expect(parameters).toContainEqual(aliases);
   });
 
   it('returns an empty page without querying product details', async () => {
