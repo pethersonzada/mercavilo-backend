@@ -52,14 +52,14 @@ export class CatalogController {
         SELECT p.id
         FROM "Product" p
         LEFT JOIN "Category" c ON c.id = p."categoryId"
-        WHERE p."searchName" LIKE '%' || ${term} || '%'
+        WHERE strpos(p."searchName", ${term}) > 0
           AND (${categoryId ?? null}::uuid IS NULL OR p."categoryId" = ${categoryId ?? null}::uuid)
           AND (${brandId ?? null}::uuid IS NULL OR p."brandId" = ${brandId ?? null}::uuid)
         ORDER BY
           CASE
             WHEN p."searchName" = ${term} THEN 0
-            WHEN p."searchName" LIKE ${term + '%'} THEN 1
-            WHEN p."searchName" LIKE ${'% ' + term + '%'} THEN 2
+            WHEN left(p."searchName", length(${term})) = ${term} THEN 1
+            WHEN strpos(p."searchName", ' ' || ${term}) > 0 THEN 2
             ELSE 3
           END,
           CASE
