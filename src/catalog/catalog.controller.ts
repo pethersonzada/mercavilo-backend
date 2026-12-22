@@ -9,6 +9,20 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeGtin, normalizeSearch } from './catalog-normalization';
 
+const variantAliases: Record<string, string[]> = {
+  'torrado e moido': ['torrado', 'moido', 'po de cafe'],
+  'em graos': ['graos', 'grao'],
+  'sem lactose': ['sem lactose', 'zero lactose', 's/lactose'],
+  'zero acucar': ['zero acucar', 'sem acucar', 's/acucar'],
+  'capsulas': ['capsula', 'capsulas'],
+  'cola': ['cola', 'coca', 'pepsi'],
+  'guarana': ['guarana'],
+  'laranja': ['laranja'],
+  'uva': ['uva'],
+  'limao': ['limao', 'limonada', 'sprite'],
+  'com guarana': ['guarana'],
+};
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const include = { category: true, brand: true, barcodes: { select: { gtin: true } } };
 
@@ -51,6 +65,7 @@ export class CatalogController {
     const { skip, take, ...meta } = pagination(page, limit);
     const term = normalizeSearch(search);
     const variantTerm = variant ? normalizeSearch(variant) : null;
+    const variantTerms = variantTerm ? (variantAliases[variantTerm] ?? [variantTerm]) : [];
     if (term || variantTerm) {
       // Rank all matching rows before applying pagination. Parameters remain bound.
       const ranked = await this.prisma.$queryRaw<Array<{ id: string }>>`
@@ -58,7 +73,10 @@ export class CatalogController {
         FROM "Product" p
         LEFT JOIN "Category" c ON c.id = p."categoryId"
         WHERE (${term} = '' OR strpos(p."searchName", ${term}) > 0)
-          AND (${variantTerm}::text IS NULL OR strpos(p."searchName", ${variantTerm}::text) > 0)
+          AND (cardinality(${variantTerms}::text[]) = 0 OR EXISTS (
+            SELECT 1 FROM unnest(${variantTerms}::text[]) AS alias(term)
+            WHERE strpos(p."searchName", alias.term) > 0
+          ))
           AND (${categoryId ?? null}::uuid IS NULL OR p."categoryId" = ${categoryId ?? null}::uuid)
           AND (${brandId ?? null}::uuid IS NULL OR p."brandId" = ${brandId ?? null}::uuid)
         ORDER BY
