@@ -33,6 +33,7 @@ export class CatalogController {
     @Query('search') search = '',
     @Query('categoryId') categoryId?: string,
     @Query('brandId') brandId?: string,
+    @Query('variant') variant?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -44,15 +45,20 @@ export class CatalogController {
         throw new BadRequestException('Filtro inválido');
       }
     }
+    if (variant !== undefined && (typeof variant !== 'string' || variant.length > 80 || !variant.trim())) {
+      throw new BadRequestException('Variante inválida');
+    }
     const { skip, take, ...meta } = pagination(page, limit);
     const term = normalizeSearch(search);
-    if (term) {
+    const variantTerm = variant ? normalizeSearch(variant) : null;
+    if (term || variantTerm) {
       // Rank all matching rows before applying pagination. Parameters remain bound.
       const ranked = await this.prisma.$queryRaw<Array<{ id: string }>>`
         SELECT p.id
         FROM "Product" p
         LEFT JOIN "Category" c ON c.id = p."categoryId"
-        WHERE strpos(p."searchName", ${term}) > 0
+        WHERE (${term} = '' OR strpos(p."searchName", ${term}) > 0)
+          AND (${variantTerm}::text IS NULL OR strpos(p."searchName", ${variantTerm}::text) > 0)
           AND (${categoryId ?? null}::uuid IS NULL OR p."categoryId" = ${categoryId ?? null}::uuid)
           AND (${brandId ?? null}::uuid IS NULL OR p."brandId" = ${brandId ?? null}::uuid)
         ORDER BY
