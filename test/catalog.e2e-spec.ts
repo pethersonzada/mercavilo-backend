@@ -46,6 +46,41 @@ describe('Catalog HTTP / PostgreSQL', () => {
     expect(response.body.items[0]).not.toHaveProperty('sources');
   });
 
+  it('ranks an exact grocery name ahead of pet products and paginates consistently', async () => {
+    const category = await prisma.category.create({
+      data: { name: 'PET SHOP', slug: 'pet-e2e-' + Date.now() },
+    });
+    const created: string[] = [];
+    try {
+      for (const [name, categoryId] of [
+        ['Arroz para cachorro E2E', category.id],
+        ['Arroz E2E', null],
+        ['Arroz integral E2E', null],
+      ] as const) {
+        const product = await prisma.product.create({
+          data: { name, searchName: name.toLowerCase(), categoryId },
+        });
+        created.push(product.id);
+      }
+      const first = await request(app.getHttpServer())
+        .get('/products')
+        .query({ search: 'arroz', limit: 2, page: 1 })
+        .expect(200);
+      const second = await request(app.getHttpServer())
+        .get('/products')
+        .query({ search: 'arroz', limit: 2, page: 2 })
+        .expect(200);
+      const allIds = [...first.body.items, ...second.body.items].map(
+        (product: { id: string }) => product.id,
+      );
+      expect(allIds.indexOf(created[1])).toBeLessThan(allIds.indexOf(created[0]));
+      expect(new Set(allIds).size).toBe(allIds.length);
+    } finally {
+      await prisma.product.deleteMany({ where: { id: { in: created } } });
+      await prisma.category.delete({ where: { id: category.id } });
+    }
+  });
+
   it('finds a product by ID and equivalent GTIN', async () => {
     const byId = await request(app.getHttpServer())
       .get('/products/' + id)
