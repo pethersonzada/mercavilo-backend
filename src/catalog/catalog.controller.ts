@@ -14,12 +14,12 @@ const variantAliases: Record<string, string[]> = {
   'em graos': ['graos', 'grao'],
   'sem lactose': ['sem lactose', 'zero lactose', 's/lactose'],
   'zero acucar': ['zero acucar', 'sem acucar', 's/acucar'],
-  'capsulas': ['capsula', 'capsulas'],
-  'cola': ['cola', 'coca', 'pepsi'],
-  'guarana': ['guarana'],
-  'laranja': ['laranja'],
-  'uva': ['uva'],
-  'limao': ['limao', 'limonada', 'sprite'],
+  capsulas: ['capsula', 'capsulas'],
+  cola: ['cola', 'coca', 'pepsi'],
+  guarana: ['guarana'],
+  laranja: ['laranja'],
+  uva: ['uva'],
+  limao: ['limao', 'limonada', 'sprite'],
   'com guarana': ['guarana'],
 };
 
@@ -59,7 +59,10 @@ export class CatalogController {
         throw new BadRequestException('Filtro inválido');
       }
     }
-    if (variant !== undefined && (typeof variant !== 'string' || variant.length > 80 || !variant.trim())) {
+    if (
+      variant !== undefined &&
+      (typeof variant !== 'string' || variant.length > 80 || !variant.trim())
+    ) {
       throw new BadRequestException('Variante inválida');
     }
     const { skip, take, ...meta } = pagination(page, limit);
