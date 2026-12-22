@@ -2,7 +2,7 @@ name: Verificações do backend
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/catalog-search-relevance]
 permissions:
   contents: read
 jobs:
