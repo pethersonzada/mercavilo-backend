@@ -85,6 +85,42 @@ describe('Catalog HTTP / PostgreSQL', () => {
     }
   });
 
+  it('filters named variants before pagination using real PostgreSQL aliases', async () => {
+    const term = 'refrigeranteteste' + Date.now();
+    const created: string[] = [];
+    try {
+      for (const suffix of ['coca cola', 'guarana', 'pepsi', 'laranja']) {
+        const name = term + ' ' + suffix;
+        const product = await prisma.product.create({
+          data: { name, searchName: name.toLowerCase() },
+        });
+        created.push(product.id);
+      }
+      const first = await request(app.getHttpServer())
+        .get('/products')
+        .query({ search: term, variant: 'Cola', limit: 1, page: 1 })
+        .expect(200);
+      const second = await request(app.getHttpServer())
+        .get('/products')
+        .query({ search: term, variant: 'Cola', limit: 1, page: 2 })
+        .expect(200);
+      const third = await request(app.getHttpServer())
+        .get('/products')
+        .query({ search: term, variant: 'Cola', limit: 1, page: 3 })
+        .expect(200);
+      expect(first.body).toMatchObject({ page: 1, limit: 1, hasMore: true });
+      expect(second.body).toMatchObject({ page: 2, limit: 1, hasMore: false });
+      expect(third.body).toMatchObject({ page: 3, limit: 1, hasMore: false, items: [] });
+      const ids = [first.body.items[0]?.id, second.body.items[0]?.id];
+      expect(new Set(ids).size).toBe(2);
+      expect(ids.every((productId: string) => created.includes(productId))).toBe(true);
+      expect(ids).not.toContain(created[1]);
+      expect(ids).not.toContain(created[3]);
+    } finally {
+      await prisma.product.deleteMany({ where: { id: { in: created } } });
+    }
+  });
+
   it('finds a product by ID and equivalent GTIN', async () => {
     const byId = await request(app.getHttpServer())
       .get('/products/' + id)
