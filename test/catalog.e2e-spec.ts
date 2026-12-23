@@ -121,6 +121,33 @@ describe('Catalog HTTP / PostgreSQL', () => {
     }
   });
 
+  it.each([
+    ['Sem lactose', 'leite', ['zero lactose', 'integral'], [true, false]],
+    ['Limão', 'refrigerante', ['sprite', 'guarana'], [true, false]],
+  ])('applies %s aliases before pagination in PostgreSQL', async (variant, prefix, suffixes, expected) => {
+    const term = prefix + 'e2e' + Date.now();
+    const created: string[] = [];
+    try {
+      for (const suffix of suffixes) {
+        const name = term + ' ' + suffix;
+        const product = await prisma.product.create({
+          data: { name, searchName: name.toLowerCase() },
+        });
+        created.push(product.id);
+      }
+      const response = await request(app.getHttpServer())
+        .get('/products')
+        .query({ search: term, variant, limit: 1 })
+        .expect(200);
+      expect(response.body).toMatchObject({ page: 1, limit: 1, hasMore: false });
+      expect(response.body.items.map((item: { id: string }) => item.id)).toEqual(
+        created.filter((_, index) => expected[index]),
+      );
+    } finally {
+      await prisma.product.deleteMany({ where: { id: { in: created } } });
+    }
+  });
+
   it('finds a product by ID and equivalent GTIN', async () => {
     const byId = await request(app.getHttpServer())
       .get('/products/' + id)
