@@ -4,7 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 
 import { PrismaService } from '../prisma/prisma.service';
 
-type Row = { id: string; descricao_original: string; nome_busca: string; gtin?: string | null; categoria: string; subcategoria?: string; quantidade?: string | null; unidade?: string | null; origem: string };
+type Row = { id: string; descricao_original: string; nome_busca: string; gtin?: string | null; categoria: string; subcategoria?: string; marca?: string | null; quantidade?: string | null; unidade?: string | null; origem: string };
 function slug(value: string): string {
   return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
@@ -33,6 +33,7 @@ export class CatalogImportController {
     let created = 0, skipped = 0;
     for (const row of body.rows) {
       if (!row || typeof row.id !== 'string' || row.id.length > 150 || typeof row.descricao_original !== 'string' || !row.descricao_original.trim() || row.descricao_original.length > 500 || typeof row.nome_busca !== 'string' || typeof row.categoria !== 'string' || !row.categoria.trim() || typeof row.origem !== 'string' || row.origem !== 'novo-atacarejo') throw new BadRequestException('Registro inválido');
+      if (row.marca != null && (typeof row.marca !== 'string' || row.marca.length > 150)) throw new BadRequestException('Marca inválida');
       if (row.gtin && (!/^\d{8,14}$/.test(row.gtin) || row.id !== 'gtin:' + row.gtin.padStart(14, '0'))) throw new BadRequestException('GTIN inválido');
       if (!row.gtin && !row.id.startsWith('local:')) throw new BadRequestException('Identificador inválido');
       const existing = await this.prisma.productSource.findUnique({ where: { source_externalKey: { source: row.origem, externalKey: row.id } } });
@@ -48,13 +49,17 @@ export class CatalogImportController {
         const sub = await this.prisma.category.upsert({ where: { slug: subSlug }, create: { name: subName, slug: subSlug, parentId: category.id }, update: {} });
         categoryId = sub.id;
       }
+      const brandName = row.marca?.trim();
+      const brandSlug = brandName ? slug(brandName) : '';
+      if (brandName && !brandSlug) throw new BadRequestException('Marca inválida');
+      const brand = brandName ? await this.prisma.brand.upsert({ where: { slug: brandSlug }, create: { name: brandName, slug: brandSlug }, update: {} }) : null;
       const gtin = row.gtin ? row.gtin.padStart(14, '0') : undefined;
       if (gtin && await this.prisma.productBarcode.findUnique({ where: { gtin } })) { skipped++; continue; }
       const quantity = row.quantidade ? Number(row.quantidade) : null;
       if (quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) throw new BadRequestException('Quantidade inválida');
       await this.prisma.product.create({ data: {
         name: row.descricao_original.trim(), searchName: row.nome_busca.trim(),
-        quantity: quantity === null ? null : String(quantity), unit: row.unidade || null, categoryId,
+        quantity: quantity === null ? null : String(quantity), unit: row.unidade || null, categoryId, brandId: brand?.id,
         sources: { create: { source: row.origem, externalKey: row.id, originalName: row.descricao_original } },
         ...(gtin ? { barcodes: { create: { gtin } } } : {}),
       } });
