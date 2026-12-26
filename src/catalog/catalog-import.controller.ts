@@ -54,9 +54,9 @@ export class CatalogImportController {
       if (brandName && !brandSlug) throw new BadRequestException('Marca inválida');
       const gtin = row.gtin ? row.gtin.padStart(14, '0') : undefined;
       if (gtin && await this.prisma.productBarcode.findUnique({ where: { gtin } })) { skipped++; continue; }
-      const brand = brandName ? await this.prisma.brand.upsert({ where: { slug: brandSlug }, create: { name: brandName, slug: brandSlug }, update: {} }) : null;
       const quantity = row.quantidade ? Number(row.quantidade) : null;
       if (quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) throw new BadRequestException('Quantidade inválida');
+      const brand = brandName ? await this.prisma.brand.upsert({ where: { slug: brandSlug }, create: { name: brandName, slug: brandSlug }, update: {} }) : null;
       await this.prisma.product.create({ data: {
         name: row.descricao_original.trim(), searchName: row.nome_busca.trim(),
         quantity: quantity === null ? null : String(quantity), unit: row.unidade || null, categoryId, brandId: brand?.id,
