@@ -81,8 +81,12 @@ describe('importação administrativa de marcas', () => {
   });
 
   it('rejeita marca com formato inválido', async () => {
-    await expect(controller.batch(token, { rows: [{ ...row, marca: 123 as unknown as string }] })).rejects.toThrow(BadRequestException);
-    await expect(controller.batch(token, { rows: [{ ...row, marca: ' '.repeat(151) }] })).rejects.toThrow(BadRequestException);
+    await expect(
+      controller.batch(token, { rows: [{ ...row, marca: 123 as unknown as string }] }),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      controller.batch(token, { rows: [{ ...row, marca: ' '.repeat(151) }] }),
+    ).rejects.toThrow(BadRequestException);
     expect(createProduct).not.toHaveBeenCalled();
   });
 });
