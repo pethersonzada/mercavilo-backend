@@ -72,6 +72,14 @@ describe('importação administrativa de marcas', () => {
     expect(createProduct).not.toHaveBeenCalled();
   });
 
+  it('não cadastra marca quando a quantidade é inválida', async () => {
+    await expect(
+      controller.batch(token, { rows: [{ ...row, marca: 'Coringa', quantidade: '-1' }] }),
+    ).rejects.toThrow(BadRequestException);
+    expect(upsertBrand).not.toHaveBeenCalled();
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
   it('rejeita marca com formato inválido', async () => {
     await expect(controller.batch(token, { rows: [{ ...row, marca: 123 as unknown as string }] })).rejects.toThrow(BadRequestException);
     await expect(controller.batch(token, { rows: [{ ...row, marca: ' '.repeat(151) }] })).rejects.toThrow(BadRequestException);
