@@ -27,7 +27,10 @@ describe('Catalog HTTP / PostgreSQL', () => {
 
   afterAll(async () => {
     try {
-      if (relevanceIds.length) await prisma.product.deleteMany({ where: { id: { in: relevanceIds } } });
+      if (relevanceIds.length)
+        await prisma.product.deleteMany({
+          where: { id: { in: relevanceIds } },
+        });
       if (id) await prisma.product.delete({ where: { id } });
     } finally {
       await app?.close();
@@ -49,7 +52,11 @@ describe('Catalog HTTP / PostgreSQL', () => {
   });
 
   it('prioriza início do nome antes da paginação', async () => {
-    for (const name of ['Amido de arroz teste relevancia', 'Arroz branco teste relevancia', 'Arroz integral teste relevancia']) {
+    for (const name of [
+      'Amido de arroz teste relevancia',
+      'Arroz branco teste relevancia',
+      'Arroz integral teste relevancia',
+    ]) {
       const product = await prisma.product.create({
         data: { name, searchName: name.toLowerCase() },
       });
@@ -68,7 +75,11 @@ describe('Catalog HTTP / PostgreSQL', () => {
       'Arroz integral teste relevancia',
     ]);
     expect(first.body.hasMore).toBe(true);
-    expect(second.body.items.some((item: { name: string }) => item.name === 'Amido de arroz teste relevancia')).toBe(true);
+    expect(
+      second.body.items.some(
+        (item: { name: string }) => item.name === 'Amido de arroz teste relevancia',
+      ),
+    ).toBe(true);
   });
 
   it('finds a product by ID and equivalent GTIN', async () => {
