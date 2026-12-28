@@ -106,13 +106,9 @@ describe('Catalog HTTP / PostgreSQL', () => {
       .get('/products')
       .query({ search: 'arroz', variant: 'Integral', limit: 1, page: 2 })
       .expect(200);
-    expect(first.body.items[0].name).toBe(
-      'Arroz integral exemplo variante',
-    );
+    expect(first.body.items[0].name).toBe('Arroz integral exemplo variante');
     expect(first.body.hasMore).toBe(true);
-    expect(second.body.items[0].name).toBe(
-      'Arroz integral especial variante',
-    );
+    expect(second.body.items[0].name).toBe('Arroz integral especial variante');
     await request(app.getHttpServer())
       .get('/products')
       .query({ search: 'arroz', variant: 'Cápsulas' })
