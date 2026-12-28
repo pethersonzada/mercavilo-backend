@@ -8,6 +8,7 @@ describe('Catalog HTTP / PostgreSQL', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let id: string;
+  const variantIds: string[] = [];
   const relevanceIds: string[] = [];
 
   beforeAll(async () => {
@@ -30,6 +31,10 @@ describe('Catalog HTTP / PostgreSQL', () => {
       if (relevanceIds.length)
         await prisma.product.deleteMany({
           where: { id: { in: relevanceIds } },
+        });
+      if (variantIds.length)
+        await prisma.product.deleteMany({
+          where: { id: { in: variantIds } },
         });
       if (id) await prisma.product.delete({ where: { id } });
     } finally {
@@ -80,6 +85,34 @@ describe('Catalog HTTP / PostgreSQL', () => {
         (item: { name: string }) => item.name === 'Amido de arroz teste relevancia',
       ),
     ).toBe(true);
+  });
+
+  it('filtra variantes antes de paginar e mantém resultados restantes', async () => {
+    for (const name of [
+      'Arroz branco exemplo variante',
+      'Arroz integral exemplo variante',
+      'Arroz integral especial variante',
+    ]) {
+      const product = await prisma.product.create({
+        data: { name, searchName: name.toLowerCase() },
+      });
+      variantIds.push(product.id);
+    }
+    const first = await request(app.getHttpServer())
+      .get('/products')
+      .query({ search: 'arroz', variant: 'Integral', limit: 1, page: 1 })
+      .expect(200);
+    const second = await request(app.getHttpServer())
+      .get('/products')
+      .query({ search: 'arroz', variant: 'Integral', limit: 1, page: 2 })
+      .expect(200);
+    expect(first.body.items[0].name).toBe('Arroz integral especial variante');
+    expect(first.body.hasMore).toBe(true);
+    expect(second.body.items[0].name).toBe('Arroz integral exemplo variante');
+    await request(app.getHttpServer())
+      .get('/products')
+      .query({ search: 'arroz', variant: 'Cápsulas' })
+      .expect(400);
   });
 
   it('finds a product by ID and equivalent GTIN', async () => {
