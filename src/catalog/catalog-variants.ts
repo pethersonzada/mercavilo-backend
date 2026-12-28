@@ -6,7 +6,7 @@ const groups: Record<string, Record<string, string[]>> = {
     Branco: ['branco'],
     Integral: ['integral'],
     Parboilizado: ['parboilizado'],
-    'Arbóreo': ['arboreo'],
+    Arbóreo: ['arboreo'],
   },
   feijao: {
     Carioca: ['carioca'],
@@ -22,9 +22,9 @@ const groups: Record<string, Record<string, string[]>> = {
   },
   cafe: {
     'Torrado e moído': ['torrado', 'moido', 'po de cafe'],
-    'Solúvel': ['soluvel'],
+    Solúvel: ['soluvel'],
     'Em grãos': ['graos', 'grao'],
-    'Cápsulas': ['capsula', 'capsulas'],
+    Cápsulas: ['capsula', 'capsulas'],
   },
   acai: {
     Tradicional: ['tradicional'],
