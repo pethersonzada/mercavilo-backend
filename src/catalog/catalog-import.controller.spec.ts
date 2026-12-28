@@ -16,11 +16,12 @@ describe('importação administrativa de marcas', () => {
   const upsertCategory = jest.fn();
   const upsertBrand = jest.fn();
   const createProduct = jest.fn();
+  const findBarcode = jest.fn();
   const prisma = {
     productSource: { findUnique },
     category: { upsert: upsertCategory },
     brand: { upsert: upsertBrand },
-    productBarcode: { findUnique: jest.fn() },
+    productBarcode: { findUnique: findBarcode },
     product: { create: createProduct },
   };
   const config = { get: jest.fn().mockReturnValue(token) };
@@ -32,6 +33,7 @@ describe('importação administrativa de marcas', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     findUnique.mockResolvedValue(null);
+    findBarcode.mockResolvedValue(null);
     upsertCategory.mockResolvedValue({ id: 'categoria-1' });
     upsertBrand.mockResolvedValue({ id: 'marca-1' });
     createProduct.mockResolvedValue({ id: 'produto-1' });
@@ -74,6 +76,18 @@ describe('importação administrativa de marcas', () => {
       skipped: 1,
       received: 1,
     });
+    expect(upsertBrand).not.toHaveBeenCalled();
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it('não cadastra marca quando o GTIN já existe', async () => {
+    const gtin = '7891234567890';
+    findBarcode.mockResolvedValue({ productId: 'produto-existente' });
+    await expect(
+      controller.batch(token, {
+        rows: [{ ...row, id: 'gtin:' + gtin.padStart(14, '0'), gtin, marca: 'Coringa' }],
+      }),
+    ).resolves.toEqual({ created: 0, skipped: 1, received: 1 });
     expect(upsertBrand).not.toHaveBeenCalled();
     expect(createProduct).not.toHaveBeenCalled();
   });
