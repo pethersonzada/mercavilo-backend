@@ -67,7 +67,9 @@ describe('importação administrativa de marcas', () => {
 
   it('ignora registros existentes sem criar marcas', async () => {
     findUnique.mockResolvedValue({ productId: 'produto-existente' });
-    await expect(controller.batch(token, { rows: [{ ...row, marca: 'Coringa' }] })).resolves.toEqual({
+    await expect(
+      controller.batch(token, { rows: [{ ...row, marca: 'Coringa' }] }),
+    ).resolves.toEqual({
       created: 0,
       skipped: 1,
       received: 1,
