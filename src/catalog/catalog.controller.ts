@@ -56,12 +56,20 @@ export class CatalogController {
         skip,
         take: take + 1,
       });
-      return { ...meta, hasMore: items.length > take, items: items.slice(0, take) };
+      return {
+        ...meta,
+        hasMore: items.length > take,
+        items: items.slice(0, take),
+      };
     }
 
     // Prioriza nomes iniciados pelo termo antes de paginar, sem ordenar
     // apenas os primeiros resultados já recebidos pelo aplicativo.
-    const prefixWhere = { searchName: { startsWith: term }, categoryId, brandId };
+    const prefixWhere = {
+      searchName: { startsWith: term },
+      categoryId,
+      brandId,
+    };
     const remainingWhere = {
       AND: [where, { NOT: { searchName: { startsWith: term } } }],
     };
@@ -88,7 +96,11 @@ export class CatalogController {
           })
         : [];
     const items = [...prefixItems, ...remainingItems];
-    return { ...meta, hasMore: items.length > take, items: items.slice(0, take) };
+    return {
+      ...meta,
+      hasMore: items.length > take,
+      items: items.slice(0, take),
+    };
   }
 
   @Get('products/barcode/:gtin')
