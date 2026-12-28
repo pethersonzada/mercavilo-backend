@@ -45,14 +45,62 @@ export class CatalogController {
       }
     }
     const { skip, take, ...meta } = pagination(page, limit);
-    const items = await this.prisma.product.findMany({
-      where: { searchName: { contains: normalizeSearch(search) }, categoryId, brandId },
-      include,
-      orderBy: [{ searchName: 'asc' }, { id: 'asc' }],
-      skip,
-      take: take + 1,
-    });
-    return { ...meta, hasMore: items.length > take, items: items.slice(0, take) };
+    const term = normalizeSearch(search);
+    const orderBy = [{ searchName: 'asc' as const }, { id: 'asc' as const }];
+    const where = { searchName: { contains: term }, categoryId, brandId };
+    if (!term) {
+      const items = await this.prisma.product.findMany({
+        where,
+        include,
+        orderBy,
+        skip,
+        take: take + 1,
+      });
+      return {
+        ...meta,
+        hasMore: items.length > take,
+        items: items.slice(0, take),
+      };
+    }
+
+    // Prioriza nomes iniciados pelo termo antes de paginar, sem ordenar
+    // apenas os primeiros resultados já recebidos pelo aplicativo.
+    const prefixWhere = {
+      searchName: { startsWith: term },
+      categoryId,
+      brandId,
+    };
+    const remainingWhere = {
+      AND: [where, { NOT: { searchName: { startsWith: term } } }],
+    };
+    const prefixCount = await this.prisma.product.count({ where: prefixWhere });
+    const prefixItems =
+      skip < prefixCount
+        ? await this.prisma.product.findMany({
+            where: prefixWhere,
+            include,
+            orderBy,
+            skip,
+            take: take + 1,
+          })
+        : [];
+    const remainingNeeded = take + 1 - prefixItems.length;
+    const remainingItems =
+      remainingNeeded > 0
+        ? await this.prisma.product.findMany({
+            where: remainingWhere,
+            include,
+            orderBy,
+            skip: Math.max(0, skip - prefixCount),
+            take: remainingNeeded,
+          })
+        : [];
+    const items = [...prefixItems, ...remainingItems];
+    return {
+      ...meta,
+      hasMore: items.length > take,
+      items: items.slice(0, take),
+    };
   }
 
   @Get('products/barcode/:gtin')
