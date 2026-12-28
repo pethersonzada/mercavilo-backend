@@ -43,9 +43,7 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: npm run lint
-      - run: |
-          npx prettier src/catalog/catalog-import.controller.spec.ts | diff -u src/catalog/catalog-import.controller.spec.ts - || true
-          npm run format:check
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:e2e
