@@ -36,7 +36,7 @@ const groups: Record<string, Record<string, string[]>> = {
     Guaraná: ['guarana'],
     Laranja: ['laranja'],
     Uva: ['uva'],
-    'Limão': ['limao', 'limonada', 'sprite'],
+    Limão: ['limao', 'limonada', 'sprite'],
   },
 };
 
