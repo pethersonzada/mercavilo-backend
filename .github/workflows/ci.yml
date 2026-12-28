@@ -43,6 +43,13 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: npm run lint
+      - name: Mostrar diferenças de formatação temporariamente
+        run: |
+          npx prettier src/catalog/catalog-variants.ts test/catalog.e2e-spec.ts | head -c 0 || true
+          for file in src/catalog/catalog-variants.ts test/catalog.e2e-spec.ts; do
+            echo "=== $file ==="
+            npx prettier "$file" | diff -u "$file" - || true
+          done
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
