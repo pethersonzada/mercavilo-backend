@@ -38,7 +38,9 @@ describe('importação administrativa de marcas', () => {
   });
 
   it('vincula a marca fornecida explicitamente pela fonte', async () => {
-    await expect(controller.batch(token, { rows: [{ ...row, marca: 'Coringa' }] })).resolves.toEqual({
+    await expect(
+      controller.batch(token, { rows: [{ ...row, marca: 'Coringa' }] }),
+    ).resolves.toEqual({
       created: 1,
       skipped: 0,
       received: 1,
@@ -54,7 +56,9 @@ describe('importação administrativa de marcas', () => {
   });
 
   it('não infere marca a partir da descrição', async () => {
-    await controller.batch(token, { rows: [{ ...row, descricao_original: 'Amido arroz Coringa' }] });
+    await controller.batch(token, {
+      rows: [{ ...row, descricao_original: 'Amido arroz Coringa' }],
+    });
     expect(upsertBrand).not.toHaveBeenCalled();
     expect(createProduct).toHaveBeenCalledWith({
       data: expect.objectContaining({ brandId: undefined }),
