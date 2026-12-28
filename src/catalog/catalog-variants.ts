@@ -56,5 +56,5 @@ export function variantWhere(search: string, variant?: string) {
   if (variant === 'Outros') {
     return { NOT: { OR: conditions(Object.values(options).flat()) } };
   }
-  return { OR: conditions(options[variant]) };
+  return { OR: conditions(options[variant] ?? []) };
 }
