@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeGtin, normalizeSearch } from './catalog-normalization';
+import { variantWhere } from './catalog-variants';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const include = { category: true, brand: true, barcodes: { select: { gtin: true } } };
@@ -35,6 +36,7 @@ export class CatalogController {
     @Query('brandId') brandId?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('variant') variant?: string,
   ) {
     if (typeof search !== 'string' || search.length > 120) {
       throw new BadRequestException('Pesquisa inválida');
@@ -47,7 +49,10 @@ export class CatalogController {
     const { skip, take, ...meta } = pagination(page, limit);
     const term = normalizeSearch(search);
     const orderBy = [{ searchName: 'asc' as const }, { id: 'asc' as const }];
-    const where = { searchName: { contains: term }, categoryId, brandId };
+    const filters = variantWhere(search, variant);
+    const where = {
+      AND: [{ searchName: { contains: term }, categoryId, brandId }, filters],
+    };
     if (!term) {
       const items = await this.prisma.product.findMany({
         where,
@@ -66,9 +71,7 @@ export class CatalogController {
     // Prioriza nomes iniciados pelo termo antes de paginar, sem ordenar
     // apenas os primeiros resultados já recebidos pelo aplicativo.
     const prefixWhere = {
-      searchName: { startsWith: term },
-      categoryId,
-      brandId,
+      AND: [{ searchName: { startsWith: term }, categoryId, brandId }, filters],
     };
     const remainingWhere = {
       AND: [where, { NOT: { searchName: { startsWith: term } } }],
