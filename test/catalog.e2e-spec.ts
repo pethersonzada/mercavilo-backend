@@ -8,6 +8,7 @@ describe('Catalog HTTP / PostgreSQL', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let id: string;
+  const relevanceIds: string[] = [];
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -26,6 +27,7 @@ describe('Catalog HTTP / PostgreSQL', () => {
 
   afterAll(async () => {
     try {
+      if (relevanceIds.length) await prisma.product.deleteMany({ where: { id: { in: relevanceIds } } });
       if (id) await prisma.product.delete({ where: { id } });
     } finally {
       await app?.close();
@@ -44,6 +46,29 @@ describe('Catalog HTTP / PostgreSQL', () => {
       items: [{ id }],
     });
     expect(response.body.items[0]).not.toHaveProperty('sources');
+  });
+
+  it('prioriza início do nome antes da paginação', async () => {
+    for (const name of ['Amido de arroz teste relevancia', 'Arroz branco teste relevancia', 'Arroz integral teste relevancia']) {
+      const product = await prisma.product.create({
+        data: { name, searchName: name.toLowerCase() },
+      });
+      relevanceIds.push(product.id);
+    }
+    const first = await request(app.getHttpServer())
+      .get('/products')
+      .query({ search: 'arroz', limit: 2, page: 1 })
+      .expect(200);
+    const second = await request(app.getHttpServer())
+      .get('/products')
+      .query({ search: 'arroz', limit: 2, page: 2 })
+      .expect(200);
+    expect(first.body.items.map((item: { name: string }) => item.name)).toEqual([
+      'Arroz branco teste relevancia',
+      'Arroz integral teste relevancia',
+    ]);
+    expect(first.body.hasMore).toBe(true);
+    expect(second.body.items.some((item: { name: string }) => item.name === 'Amido de arroz teste relevancia')).toBe(true);
   });
 
   it('finds a product by ID and equivalent GTIN', async () => {
