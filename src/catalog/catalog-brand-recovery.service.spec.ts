@@ -11,7 +11,9 @@ const tx = {
   product: { findUniqueOrThrow, updateMany },
   brand: { upsert },
 };
-const prisma = { $transaction: (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx) };
+const prisma = {
+  $transaction: (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx),
+};
 const service = new CatalogBrandRecoveryService(prisma as never);
 
 beforeEach(() => {
