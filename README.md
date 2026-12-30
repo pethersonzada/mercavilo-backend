@@ -69,7 +69,6 @@ O projeto separado `mercavilo-mobile` usa `EXPO_PUBLIC_API_URL` e não exige que
 
 O adaptador PostgreSQL do Prisma utiliza até **4 conexões por instância**, com timeout de conexão de **5 segundos** e liberação de conexões ociosas após **10 segundos**. Isso evita manter um pool excessivo em máquinas pequenas. A aplicação não abre conexão com o banco para responder a `/health`; a consulta real é exercitada separadamente pelo teste `npm run test:db`. No encerramento do NestJS, o Prisma desconecta pelo gancho do módulo.
 
-
 ## Relação com a publicação Android
 
 O backend executa CI, testes e build de API; não publica APK ou tags Android. A distribuição Android segue o [README do Mercavilo Mobile](https://github.com/pethersonzada/mercavilo-mobile#publicação-android-e-distribuição-de-testes). Manter a API compatível com versões instaladas, preservar backups PostgreSQL e guardar as credenciais de banco e hospedagem em cofre privado do proprietário. Não copiar secrets Android para o backend, não registrar valores no Git e não transformar a CI local em deploy automático.
