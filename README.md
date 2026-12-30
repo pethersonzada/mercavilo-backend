@@ -72,3 +72,7 @@ O adaptador PostgreSQL do Prisma utiliza até **4 conexões por instância**, co
 ## Relação com a publicação Android
 
 O backend executa CI, testes e build de API; não publica APK ou tags Android. A distribuição Android segue o [README do Mercavilo Mobile](https://github.com/pethersonzada/mercavilo-mobile#publicação-android-e-distribuição-de-testes). Manter a API compatível com versões instaladas, preservar backups PostgreSQL e guardar as credenciais de banco e hospedagem em cofre privado do proprietário. Não copiar secrets Android para o backend, não registrar valores no Git e não transformar a CI local em deploy automático.
+
+## Credenciais e continuidade de publicação
+
+Consulte [o procedimento de credenciais e recuperação](docs/credenciais-e-publicacao.md) e [AGENTS.md](AGENTS.md) antes de publicar ou migrar nomes de Secrets/Variables. Referências legadas permanecem compatíveis durante a transição. Nenhuma troca de chave ou remoção de credenciais faz parte da padronização de nomes.
